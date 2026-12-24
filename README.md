@@ -1,9 +1,13 @@
-# linux-sysadmin-toolkit
+# Linux Sysadmin Toolkit
 
-A lightweight, cross-distro desktop utility for **Bazzite**, **Fedora Workstation**, and **Zorin OS** designed to make Linux troubleshooting and game compatibility checks effortless with AI assistants.
+A lightweight, single-instance desktop companion for Bazzite, Fedora Workstation, and Zorin OS that gathers hardware diagnostics, tracks system tweaks, and launches AI-assisted game compatibility checks.
 
-## Features
-- **Search Game Applicability (AI Prompt Generator):** Enter any game title and click **Copy Search Prompt** to automatically inject your live DMI hardware model, CPU, GPU, Vulkan/OpenGL versions, RAM, free disk space, OS/desktop session, and TV/8BitDo controller preferences straight to your clipboard.
+## What It Does
+- **Direct AI Game Search**: Type a game title to open Google AI Mode or Brave Leo in your default browser (or copy the prompt) with your live CPU, GPU, Vulkan/Mesa, RAM, storage, OS, and TV/controller preferences attached.
+- **Live Hardware & System Report**: Inspect and copy a clean summary of your kernel, drivers, memory, storage, and package status (`rpm-ostree`, `dnf`, or `apt`).
+- **Interactive Lutris Checklist**: Follow an 8-step setup workflow when adding non-Steam games in Lutris, with progress tracking and Markdown export.
+- **Persistent Tinker Notes**: Log timestamped tweaks in `~/.local/share/linux-sysadmin-toolkit/tinker-notes.md` and optionally include recent notes in AI queries.
+- **Single-Instance Focus**: Re-launching from desktop search focuses the active window.
 - **Live System State Manager:** View and copy a clean diagnostic snapshot (`Copy Full System Report`) of your kernel, hardware, Mesa/Vulkan drivers, and package status (`rpm-ostree`, `dnf`/RPM Fusion, or `apt`/Flatpak).
 - **Distro-Aware Gaming & Lutris Checklists:** Built-in terminal audit scripts tailored for Bazzite, Fedora Workstation, and Zorin OS (including pre-Bazzite UEFI & partition checks).
 
@@ -28,9 +32,15 @@ linux-sysadmin-toolkit/
 ```bash
 git clone https://github.com/aajiwani/linux-sysadmin-toolkit.git
 cd linux-sysadmin-toolkit
-chmod +x install.sh uninstall.sh checklists/*.sh
+chmod +x install.sh uninstall.sh system-state-manager.py checklists/*.sh
 ./uninstall.sh   # Optional: removes any older v1/v2 installs first
 ./install.sh
+```
+
+## Upgrade or Remove
+```bash
+git pull
+./uninstall.sh && ./install.sh
 ```
 
 ## Troubleshooting
