@@ -58,6 +58,7 @@ Exec=/usr/bin/python3 $APP_DIR/system-state-manager.py
 Icon=linux-system-state-manager
 Terminal=false
 Categories=System;Utility;
+StartupWMClass=linux-sysadmin-toolkit
 EOF
 
 cat > "$DESKTOP_DIR/linux-lutris-checklist.desktop" <<EOF
@@ -69,6 +70,7 @@ Exec=/usr/bin/python3 $APP_DIR/system-state-manager.py --checklist
 Icon=linux-lutris-checklist
 Terminal=false
 Categories=System;Utility;
+StartupWMClass=linux-sysadmin-toolkit
 EOF
 
 update-desktop-database "$DESKTOP_DIR" 2>/dev/null || true

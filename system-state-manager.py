@@ -611,6 +611,12 @@ if __name__ == "__main__":
         notify_running_instance(start_tab)
         sys.exit(0)
 
-    root = tk.Tk()
+    root = tk.Tk(className="linux-sysadmin-toolkit")
+    _icon = os.path.join(os.path.dirname(os.path.abspath(__file__)), "icons", "system-state-manager.png")
+    if os.path.exists(_icon):
+        try:
+            root.iconphoto(True, tk.PhotoImage(file=_icon))
+        except Exception:
+            pass
     app = SystemStateManagerApp(root, initial_tab=start_tab)
     root.mainloop()
