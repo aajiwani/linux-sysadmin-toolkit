@@ -64,14 +64,14 @@ cat > "$DESKTOP_DIR/linux-lutris-checklist.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Gaming & Lutris Checklist
-Comment=Verify Vulkan, Proton, clock sync, and gaming setup
-Exec=/usr/bin/bash $APP_DIR/checklists/${DISTRO}.sh
+Comment=Verify Vulkan, Proton, clock sync, and gaming setup in GUI
+Exec=/usr/bin/python3 $APP_DIR/system-state-manager.py --checklist
 Icon=linux-lutris-checklist
-Terminal=true
+Terminal=false
 Categories=System;Utility;
 EOF
 
 update-desktop-database "$DESKTOP_DIR" 2>/dev/null || true
 gtk-update-icon-cache -f -t "$HOME/.local/share/icons/hicolor" 2>/dev/null || true
 
-echo "Installation complete! Launch 'System State Manager' from your application menu."
+echo "Installation complete! Both 'System State Manager' and 'Gaming & Lutris Checklist' now open in the GUI."

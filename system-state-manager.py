@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Unified Linux System State Manager & Game Applicability Prompt Generator
+Unified Linux System State Manager, Interactive Lutris Game Checklist & Prompt Generator
 Supports Bazzite (rpm-ostree), Fedora Workstation (DNF), and Zorin OS (APT).
 """
 import os
@@ -11,7 +11,7 @@ import sys
 try:
     import tkinter as tk
     from tkinter import ttk, messagebox
-except ImportError as exc:
+except ImportError:
     msg = (
         "python3-tkinter is missing!\n\n"
         "Install it with:\n"
@@ -67,7 +67,8 @@ def get_system_profile() -> dict:
         disk_free = "Unknown"
 
     kernel = run_cmd("uname -r") or "Unknown"
-    vulkan = run_cmd("vulkaninfo --summary 2>/dev/null | awk -F: '/apiVersion/ {gsub(/^[ \t]+/, \"\", $2); print $2; exit}'")
+    # Fix Vulkan parsing: vulkaninfo --summary uses '=' (e.g. apiVersion = 1.4.363)
+    vulkan = run_cmd("vulkaninfo --summary 2>/dev/null | awk -F'[=:]' '/apiVersion/ {gsub(/^[ \t]+/, \"\", $2); print $2; exit}'")
     mesa = run_cmd("glxinfo -B 2>/dev/null | awk -F: '/OpenGL version string/ {gsub(/^[ \t]+/, \"\", $2); print $2; exit}'")
     flatpak_count = run_cmd("flatpak list --app 2>/dev/null | wc -l") or "0"
 
@@ -96,6 +97,42 @@ def get_system_profile() -> dict:
     }
 
 
+LUTRIS_INSTALL_STEPS = [
+    (
+        "1. Prepare Clean Game Folder & Wine Prefix",
+        "Create a dedicated folder inside ~/Games/<game-slug> and avoid spaces or special characters in folder names."
+    ),
+    (
+        "2. Check Architecture & Runner (Wine-GE / UMU / Proton)",
+        "In Lutris -> Add locally installed game -> Runner: Wine. Select Wine-GE / UMU-Proton via ProtonPlus; set 32-bit prefix only for older x86 titles."
+    ),
+    (
+        "3. Point Executable & Working Directory",
+        "Under Game Options, set Executable to the game's .exe (not the uninstaller) and verify Working Directory matches the game folder."
+    ),
+    (
+        "4. Configure Graphics (DXVK / DXVK-Sarek / WineD3D)",
+        "Under Runner Options: enable DXVK for DirectX 9-11. On older Intel HD/UHD 620 iGPUs, add PROTON_DXVK_SAREK=1 (or toggle WineD3D if DXVK glitches)."
+    ),
+    (
+        "5. Set Resolution, Virtual Desktop & Performance Mode",
+        "Cap in-game resolution to 1280x720 (720p). Enable Lutris Windowed (Virtual Desktop) at 1280x720 if Wayland fullscreen crashes, and switch GNOME Power Mode to Performance."
+    ),
+    (
+        "6. Install Missing Dependencies via Winetricks",
+        "If the game fails on launch, click the Wine glass icon -> Winetricks -> Install Windows DLLs (e.g., vcrun2019, d3dx9, physx, directplay)."
+    ),
+    (
+        "7. Verify Controller (8BitDo X-Input) & Audio",
+        "Ensure 8BitDo is in X-Input mode before launching. Test controller buttons and HDMI/speaker audio routing in the main menu."
+    ),
+    (
+        "8. Add Steam Shortcut & Custom Cover Art",
+        "Right-click game in Lutris -> Create Steam Shortcut (if using Flatpak Lutris, grant Steam path access in Flatseal) so it launches from Steam Big Picture."
+    ),
+]
+
+
 def copy_to_clipboard(root: tk.Tk, text: str) -> bool:
     for cmd in (["wl-copy"], ["xclip", "-selection", "clipboard"], ["xsel", "--clipboard", "--input"]):
         if shutil.which(cmd[0]):
@@ -114,14 +151,14 @@ def copy_to_clipboard(root: tk.Tk, text: str) -> bool:
 
 
 class SystemStateManagerApp:
-    def __init__(self, root: tk.Tk):
+    def __init__(self, root: tk.Tk, initial_tab: int = 0):
         self.root = root
         self.specs = get_system_profile()
         title_map = {"bazzite": "Bazzite", "fedora": "Fedora Workstation", "zorin": "Zorin OS"}
         distro_label = title_map.get(self.specs["distro"], "Linux")
-        self.root.title(f"{distro_label} System State Manager & Game Applicability")
-        self.root.geometry("760x680")
-        self.root.minsize(680, 600)
+        self.root.title(f"{distro_label} System State Manager & Lutris Game Checklist")
+        self.root.geometry("800x730")
+        self.root.minsize(700, 620)
 
         style = ttk.Style()
         try:
@@ -138,7 +175,7 @@ class SystemStateManagerApp:
             font=("Sans", 13, "bold"),
         ).pack(anchor="w", pady=(0, 8))
 
-        # --- SECTION 1: Search Game Applicability ---
+        # --- SECTION 1: Search Game Applicability (Always visible at top) ---
         game_frame = ttk.LabelFrame(
             main_frame,
             text="Search Game Applicability (AI Chat Prompt Generator)",
@@ -174,29 +211,113 @@ class SystemStateManagerApp:
             foreground="#2563EB",
         ).pack(anchor="w")
 
-        # --- SECTION 2: Live System State Summary ---
-        state_frame = ttk.LabelFrame(main_frame, text="Live System State & Hardware Snapshot", padding=10)
-        state_frame.pack(fill="both", expand=True, pady=(0, 10))
+        # --- SECTION 2: Tabbed Notebook (System State + Interactive Lutris Checklist) ---
+        self.notebook = ttk.Notebook(main_frame)
+        self.notebook.pack(fill="both", expand=True, pady=(0, 10))
 
-        self.report_text = tk.Text(state_frame, height=16, wrap="word", font=("Monospace", 9))
+        # Tab 1: System State Report
+        state_tab = ttk.Frame(self.notebook, padding=8)
+        self.notebook.add(state_tab, text="System State & Hardware")
+
+        self.report_text = tk.Text(state_tab, height=15, wrap="word", font=("Monospace", 9))
         self.report_text.pack(fill="both", expand=True)
 
-        # --- SECTION 3: Quick Actions ---
-        btn_row = ttk.Frame(main_frame)
-        btn_row.pack(fill="x")
+        # Tab 2: Interactive Lutris Game Installation Checklist
+        checklist_tab = ttk.Frame(self.notebook, padding=8)
+        self.notebook.add(checklist_tab, text="Lutris Game Install Checklist")
 
-        ttk.Button(btn_row, text="Refresh System Info", command=self.refresh_state).pack(side="left", padx=(0, 6))
-        ttk.Button(btn_row, text="Copy Full System Report", command=self.on_copy_full_report).pack(side="left", padx=(0, 6))
-        ttk.Button(btn_row, text="Launch Gaming Checklist", command=self.launch_checklist).pack(side="left", padx=(0, 6))
+        top_bar = ttk.Frame(checklist_tab)
+        top_bar.pack(fill="x", pady=(0, 6))
+
+        ttk.Label(
+            top_bar,
+            text="Interactive step-by-step checklist when adding & configuring a game in Lutris:",
+            font=("Sans", 9, "bold"),
+        ).pack(side="left")
+
+        self.progress_var = tk.StringVar(value="0 / 8 completed")
+        ttk.Label(top_bar, textvariable=self.progress_var, foreground="#16A34A", font=("Sans", 9, "bold")).pack(side="right")
+
+        # Scrollable checklist canvas
+        canvas = tk.Canvas(checklist_tab, highlightthickness=0)
+        scrollbar = ttk.Scrollbar(checklist_tab, orient="vertical", command=canvas.yview)
+        self.steps_frame = ttk.Frame(canvas)
+
+        self.steps_frame.bind(
+            "<Configure>",
+            lambda _e: canvas.configure(scrollregion=canvas.bbox("all"))
+        )
+        canvas.create_window((0, 0), window=self.steps_frame, anchor="nw")
+        canvas.configure(yscrollcommand=scrollbar.set)
+
+        canvas.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+
+        self.check_vars = []
+        for title, desc in LUTRIS_INSTALL_STEPS:
+            var = tk.BooleanVar(value=False)
+            self.check_vars.append((var, title, desc))
+            item_box = ttk.Frame(self.steps_frame, padding=(4, 4))
+            item_box.pack(fill="x", anchor="w")
+
+            cb = ttk.Checkbutton(
+                item_box,
+                text=title,
+                variable=var,
+                command=self.update_checklist_progress,
+            )
+            cb.pack(anchor="w")
+            ttk.Label(
+                item_box,
+                text=f"    {desc}",
+                wraplength=690,
+                foreground="#475569",
+                font=("Sans", 8),
+            ).pack(anchor="w")
+
+        checklist_actions = ttk.Frame(checklist_tab)
+        checklist_actions.pack(fill="x", pady=(6, 0))
+        ttk.Button(checklist_actions, text="Reset Checklist", command=self.reset_checklist).pack(side="left", padx=(0, 6))
+        ttk.Button(checklist_actions, text="Copy Checklist as Markdown", command=self.copy_checklist_markdown).pack(side="left")
+
+        if initial_tab == 1:
+            self.notebook.select(1)
+
+        # --- SECTION 3: Quick Actions (with explicit padding so text never clips) ---
+        btn_row = ttk.Frame(main_frame)
+        btn_row.pack(fill="x", pady=(2, 0))
+
+        ttk.Button(btn_row, text="Refresh Info", command=self.refresh_all, padding=(10, 4)).pack(side="left", padx=(0, 6))
+        ttk.Button(btn_row, text="Copy System Report", command=self.on_copy_full_report, padding=(10, 4)).pack(side="left", padx=(0, 6))
+        ttk.Button(btn_row, text="CLI System Audit", command=self.launch_cli_checklist, padding=(10, 4)).pack(side="left", padx=(0, 6))
 
         upd_label = {
-            "bazzite": "Run ujust Update",
-            "fedora": "Run DNF & Flatpak Update",
-            "zorin": "Run APT & Flatpak Update",
+            "bazzite": "ujust Update",
+            "fedora": "DNF & Flatpak Update",
+            "zorin": "APT & Flatpak Update",
         }[self.specs["distro"]]
-        ttk.Button(btn_row, text=upd_label, command=self.run_system_update).pack(side="right")
+        ttk.Button(btn_row, text=upd_label, command=self.run_system_update, padding=(10, 4)).pack(side="right")
 
-        self.refresh_state()
+        self.refresh_all()
+
+    def update_checklist_progress(self):
+        done = sum(1 for var, _, _ in self.check_vars if var.get())
+        total = len(self.check_vars)
+        self.progress_var.set(f"{done} / {total} completed")
+
+    def reset_checklist(self):
+        for var, _, _ in self.check_vars:
+            var.set(False)
+        self.update_checklist_progress()
+
+    def copy_checklist_markdown(self):
+        game = self.game_var.get().strip() or "Lutris Game Setup"
+        lines = [f"### Lutris Game Installation Checklist: {game}"]
+        for var, title, desc in self.check_vars:
+            mark = "x" if var.get() else " "
+            lines.append(f"- [{mark}] **{title}**: {desc}")
+        if copy_to_clipboard(self.root, "\n".join(lines)):
+            self.prompt_status_var.set("Copied Lutris installation checklist (Markdown) to clipboard!")
 
     def format_full_report(self) -> str:
         s = self.specs
@@ -220,7 +341,7 @@ class SystemStateManagerApp:
             f"Packages    : {s['pkg_summary']}\n"
         )
 
-    def refresh_state(self):
+    def refresh_all(self):
         self.specs = get_system_profile()
         self.report_text.delete("1.0", tk.END)
         self.report_text.insert("1.0", self.format_full_report())
@@ -254,12 +375,12 @@ class SystemStateManagerApp:
             messagebox.showwarning("Clipboard", "Could not access system clipboard automatically.")
 
     def on_copy_full_report(self):
-        self.refresh_state()
+        self.refresh_all()
         report = self.format_full_report()
         if copy_to_clipboard(self.root, report):
             self.prompt_status_var.set("Copied full live hardware & system report to clipboard!")
 
-    def launch_checklist(self):
+    def launch_cli_checklist(self):
         script_dir = os.path.dirname(os.path.abspath(__file__))
         checklist = os.path.join(script_dir, "checklists", f"{self.specs['distro']}.sh")
         if os.path.exists(checklist):
@@ -279,17 +400,19 @@ class SystemStateManagerApp:
             "zorin": "sudo apt update && sudo apt upgrade && flatpak update",
         }
         cmd = cmd_map[self.specs["distro"]]
+        shell_cmd = f'{cmd}; read -p "Press Enter to close..."'
         for term in ("ptyxis", "gnome-terminal", "kgx", "konsole", "xfce4-terminal", "xterm"):
             if shutil.which(term):
                 if term in ("gnome-terminal", "ptyxis"):
-                    subprocess.Popen([term, "--", "bash", "-c", f"{cmd}; read -p 'Press Enter to close...'"])
+                    subprocess.Popen([term, "--", "bash", "-c", shell_cmd])
                 else:
-                    subprocess.Popen([term, "-e", f"bash -c '{cmd}; read -p "Press Enter to close..."'"])
+                    subprocess.Popen([term, "-e", f"bash -c '{shell_cmd}'"])
                 return
         messagebox.showinfo("Update Command", f"Run in terminal: {cmd}")
 
 
 if __name__ == "__main__":
+    start_tab = 1 if "--checklist" in sys.argv else 0
     root = tk.Tk()
-    app = SystemStateManagerApp(root)
+    app = SystemStateManagerApp(root, initial_tab=start_tab)
     root.mainloop()
