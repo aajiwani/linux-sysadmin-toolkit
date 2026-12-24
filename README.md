@@ -4,11 +4,10 @@ A lightweight, single-instance desktop companion for Bazzite, Fedora Workstation
 
 ## What It Does
 - **Direct AI Game Search**: Type a game title to open Google AI Mode or Brave Leo in your default browser (or copy the prompt) with your live CPU, GPU, Vulkan/Mesa, RAM, storage, OS, and TV/controller preferences attached.
-- **Live Hardware & System Report**: Inspect and copy a clean summary of your kernel, drivers, memory, storage, and package status (`rpm-ostree`, `dnf`, or `apt`).
+- **Live System State Manager:** View and copy a clean diagnostic snapshot (`Copy System Report`) of your kernel, hardware, Mesa/Vulkan drivers, and package status (`rpm-ostree`, `dnf`/RPM Fusion, or `apt`/Flatpak).
 - **Interactive Lutris Checklist**: Follow an 8-step setup workflow when adding non-Steam games in Lutris, with progress tracking and Markdown export.
 - **Persistent Tinker Notes**: Log timestamped tweaks in `~/.local/share/linux-sysadmin-toolkit/tinker-notes.md` and optionally include recent notes in AI queries.
 - **Single-Instance Focus**: Re-launching from desktop search focuses the active window.
-- **Live System State Manager:** View and copy a clean diagnostic snapshot (`Copy Full System Report`) of your kernel, hardware, Mesa/Vulkan drivers, and package status (`rpm-ostree`, `dnf`/RPM Fusion, or `apt`/Flatpak).
 - **Distro-Aware Gaming & Lutris Checklists:** Built-in terminal audit scripts tailored for Bazzite, Fedora Workstation, and Zorin OS (including pre-Bazzite UEFI & partition checks).
 
 ## Repository Structure
@@ -46,3 +45,10 @@ git pull
 ## Troubleshooting
 - **App doesn't open on Fedora:** Ensure `python3-tkinter` is installed (`sudo dnf install python3-tkinter`), which `./install.sh` now handles automatically.
 - **Run directly without installing:** `python3 system-state-manager.py`
+
+## Screenshots
+
+| System State & AI Search | Interactive Lutris Checklist | Tinker Notes & History |
+| :---: | :---: | :---: |
+| ![System State](screenshots/system-state.png) | ![Lutris Checklist](screenshots/lutris-checklist.png) | ![Tinker Notes](screenshots/tinker-notes.png) |
+
